@@ -8,7 +8,12 @@ Herdr's new [Desktop app](https://herdr.dev/) is honestly beautiful and helps ma
 
 ### Harness - Command Code
 
-My default agent harness, pairing with the Herdr Command Code mod mentioned above.
+My default agent harness of choice. 
+- It comes with a bunch of generous coding plans starting at 1 dollar / month and 10 dollars / month.
+- It comes with batteries included with all core features such as Plan mode, MCP, Subagents, Agent Skills support.
+- It also has some advance features like codemode support, background tasks, scheduled tasks, Telegram remote control.
+- You can also write custom mods in Typescript that extend the harness functionality.
+- It also self-learns your preferences using a custom engine and records them in a markdown file called `taste.md`. This file can then be synced across developers. 
 
 ### Models
 
