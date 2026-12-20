@@ -6,15 +6,26 @@
 
 Herdr's new [Desktop app](https://herdr.dev/) is honestly beautiful and helps manage multiple parallel agents seamlessly.
 
-### Primary Harness - CommandCode
-
-A great extensible feature packed harness that comes with its own generous 1 dollar coding subscription plan.
-
-### Secondary Harness - Pi
+### Harness - Pi
 
 A minimalist harness that yields control to its user, highly extensible and fast.
 
-Pi ships with a curated extensions bundle: `pi-web-access`, `pi-cwd-guard`, `@luxass/pi-whimsical`, `pi-plan`, `@tintinweb/pi-tasks`, `pi-tps-status`, `pi-ask-user-question`, `pi-subagents`, `pi-goal-x`, `pi-deepseek-cache`, `pi-meta-oauth`.
+I use Pi with a curated extensions bundle: 
+
+- `pi-web-access` - Gives web search capabilities for Pi to do research on topics.
+- `pi-cwd-guard` - A minimal permission system to stop pi from reading directories outside current project without approval.
+- `@luxass/pi-whimsical` - Show different messages while agent is working similar to Claude Code.
+- `@tintinweb/pi-tasks` - Allow Pi to build a TODO list and keep it up to date with progress of work.
+- `pi-tps-status` - Show Token throughput, cache hit rate for the model being used in left hand side corner.
+- `pi-ask-user-question` - Allow Pi to ask clarifying questions in free text / MCQ format.
+- `pi-subagents` - Allow Pi to spin up sub-agents dynamically.
+- `pi-goal-x` - Allow Pi to set a goal and continue going back and forth till goal is achieved as per user's acceptance criteria.
+- `pi-deepseek-cache` - Ensure highest cache hit rate for DeepSeek models
+- `pi-meta-oauth` - OAuth login for Meta Model API.
+
+### Models
+
+I am partial at the moment towards DeepSeek Flash for frontend work and Muse Ember for backend work but these choices change and evolve with time.
 
 ### Tooling
 
