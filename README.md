@@ -1,16 +1,16 @@
-# Dev Setup
+# Atelier
 
-## An Opinionated Agentic Coding setup
+## An Opinionated Agentic Workshop for Building Stuff
 
 ### ADE / Agent Multiplexer - Herdr Desktop
 
 Herdr's new [Desktop app](https://herdr.dev/) is honestly beautiful and helps manage multiple parallel agents seamlessly.
 
-### Secondary Harness - CommandCode
+### Primary Harness - CommandCode
 
 A great extensible feature packed harness that comes with its own generous 1 dollar coding subscription plan.
 
-### Primary Harness - Pi
+### Secondary Harness - Pi
 
 A minimalist harness that yields control to its user, highly extensible and fast.
 
