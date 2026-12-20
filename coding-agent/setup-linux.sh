@@ -46,6 +46,8 @@ SKILL_SOURCES=(
     'https://github.com/vercel-labs/agent-browser'
     'shadcn/ui'
     'supabase/agent-skills'
+    'vercel/ai'
+    'semgrep/skills'
 )
 
 SKILL_NAMES=(
@@ -56,6 +58,8 @@ SKILL_NAMES=(
     'agent-browser'
     'shadcn'
     'supabase'
+    'ai-sdk'
+    'semgrep'
 )
 
 # --- Helpers --------------------------------------------------------------

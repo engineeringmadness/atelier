@@ -52,6 +52,8 @@ $Skills = @(
     @{ Source = 'https://github.com/vercel-labs/agent-browser';     Skill = 'agent-browser' }
     @{ Source = 'shadcn/ui';                                        Skill = 'shadcn' }
     @{ Source = 'supabase/agent-skills';                            Skill = 'supabase' }
+    @{ Source = 'vercel/ai';                                        Skill = 'ai-sdk' }
+    @{ Source = 'semgrep/skills';                                   Skill = 'semgrep' }
 )
 
 # --- Helpers --------------------------------------------------------------

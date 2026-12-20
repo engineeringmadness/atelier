@@ -31,6 +31,8 @@ Installed globally for all agents (`-a universal --copy`):
 5. `agent-browser` - [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)
 6. `shadcn` - [shadcn-ui/ui](https://github.com/shadcn-ui/ui)
 7. `supabase` - [supabase/agent-skills](https://github.com/supabase/agent-skills)
+8. `ai-sdk` - [vercel/ai](https://github.com/vercel/ai)
+9. `semgrep` - [semgrep/skills](https://github.com/semgrep/skills)
 
 ### Windows (PowerShell 7)
 
