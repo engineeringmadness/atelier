@@ -8,7 +8,7 @@ Herdr's new [Desktop app](https://herdr.dev/) is honestly beautiful and helps ma
 
 ### Harness - Pi
 
-A minimalist harness that yields control to its user, highly extensible and fast.
+A [minimalist harness](https://pi.dev/) that yields control to its user, highly extensible and fast.
 
 I use Pi with a curated extensions bundle: 
 
