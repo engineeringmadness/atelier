@@ -14,23 +14,7 @@ My default agent harness of choice.
 - It also has some advance features like codemode support, background tasks, scheduled tasks, Telegram remote control.
 - You can also write custom mods in Typescript that extend the harness functionality.
 - It also self-learns your preferences using a custom engine and records them in a markdown file called `taste.md`. This file can then be synced across developers. 
-
-### Harness - Pi
-
-A minimalist harness that yields control to its user, highly extensible and fast.
-
-I use Pi with a curated extensions bundle: 
-
-- `pi-web-access` - Gives web search capabilities for Pi to do research on topics.
-- `pi-cwd-guard` - A minimal permission system to stop pi from reading directories outside current project without approval.
-- `@luxass/pi-whimsical` - Show different messages while agent is working similar to Claude Code.
-- `@tintinweb/pi-tasks` - Allow Pi to build a TODO list and keep it up to date with progress of work.
-- `pi-tps-status` - Show Token throughput, cache hit rate for the model being used in left hand side corner.
-- `pi-ask-user-question` - Allow Pi to ask clarifying questions in free text / MCQ format.
-- `pi-subagents` - Allow Pi to spin up sub-agents dynamically.
-- `pi-goal-x` - Allow Pi to set a goal and continue going back and forth till goal is achieved as per user's acceptance criteria.
-- `pi-deepseek-cache` - Ensure highest cache hit rate for DeepSeek models
-- `pi-meta-oauth` - OAuth login for Meta Model API.
+- Setup also installs the custom [Herdr Command Code mod](https://github.com/engineeringmadness/commandcode-herdr-desktop-mod) when Herdr Desktop is installed.
 
 ### Models
 
