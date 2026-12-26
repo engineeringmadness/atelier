@@ -5,9 +5,9 @@
 #
 # Installs, as individually chosen components: Herdr Desktop, GitHub CLI
 # (plus the gh-stack extension), Agent Browser (headless Chrome),
-# Command Code,
-# Graphify (interactive code graph), and the
-# global agent skills (installed as a single bundle).
+# Command Code, Graphify (interactive code graph), Semgrep (security
+# scanner), Netlify CLI, and the global agent skills (installed as a
+# single bundle).
 #
 # Each component is prompted for in turn; confirming installs it
 # immediately before moving on to the next component.
@@ -24,7 +24,7 @@
 # setups, preset any of these (y/yes or n/no):
 #   INSTALL_HERDR=1|0  INSTALL_GH=1|0  INSTALL_AGENT_BROWSER=1|0
 #   INSTALL_COMMAND_CODE=1|0  INSTALL_GRAPHIFY=1|0
-#   INSTALL_SKILLS=1|0
+#   INSTALL_SEMGREP=1|0  INSTALL_NETLIFY=1|0  INSTALL_SKILLS=1|0
 # Defaults (yes) apply when a variable is unset, including on a piped stdin.
 #
 
@@ -41,25 +41,17 @@ HERDR_MOD_DIR="$HOME/.commandcode-herdr-desktop-mod"
 SKILL_SOURCES=(
     'https://github.com/engineeringmadness/dev-setup'
     'https://github.com/dietrichgebert/ponytail'
-    'https://github.com/zlliang/skills'
-    'https://github.com/github/gh-stack'
-    'https://github.com/vercel-labs/agent-browser'
     'shadcn/ui'
     'supabase/agent-skills'
     'vercel/ai'
-    'semgrep/skills'
 )
 
 SKILL_NAMES=(
     'brainstorming'
     'ponytail'
-    'gh-cli'
-    'gh-stack'
-    'agent-browser'
     'shadcn'
     'supabase'
     'ai-sdk'
-    'semgrep'
 )
 
 # --- Helpers --------------------------------------------------------------
@@ -211,6 +203,8 @@ install_gh_stack() {
     else
         run 'gh extension install github/gh-stack' gh extension install github/gh-stack
     fi
+    run 'skills add gh-stack (github/gh-stack)' \
+        npx --yes skills add 'https://github.com/github/gh-stack' --skill gh-stack -g -a universal --copy -y
 }
 
 install_herdr_mod() {
@@ -299,6 +293,25 @@ install_graphify() {
     run 'graphify install --platform agents' graphify install --platform agents
 }
 
+# Semgrep: CLI via pip, then its agent skill.
+install_semgrep() {
+    local py
+    py="$(get_python311)" || {
+        printf "Error: Python 3.11+ (python3) was not found on PATH. Semgrep needs it.\n" >&2
+        print_install_hint python3
+        exit 1
+    }
+    if ! "$py" -m pip --version >/dev/null 2>&1; then
+        printf "Error: pip is not available for %s. Install Python 3.11+ with pip, then re-run.\n" "$py" >&2
+        exit 1
+    fi
+    run "$py -m pip install semgrep" "$py" -m pip install semgrep
+    add_to_path "$HOME/.local/bin"
+    assert_command semgrep
+    run 'skills add semgrep (semgrep/skills)' \
+        npx --yes skills add 'https://github.com/semgrep/skills' --skill semgrep -g -a universal --copy -y
+}
+
 skipped() {
     printf '\n    %sSkipping %s%s\n' "$YELLOW" "$1" "$RESET"
 }
@@ -316,6 +329,8 @@ INSTALL_GH=''
 INSTALL_AGENT_BROWSER=''
 INSTALL_COMMAND_CODE=''
 INSTALL_GRAPHIFY=''
+INSTALL_SEMGREP=''
+INSTALL_NETLIFY=''
 INSTALL_SKILLS=''
 
 # --- 1. Herdr Desktop -----------------------------------------------------
@@ -336,6 +351,8 @@ ask_yes_no INSTALL_GH 'Install GitHub CLI (including the gh-stack extension)?' y
 if [ "$INSTALL_GH" = 'y' ]; then
     install_gh
     assert_command gh
+    run 'skills add gh-cli (zlliang/skills)' \
+        npx --yes skills add 'https://github.com/zlliang/skills' --skill gh-cli -g -a universal --copy -y
     install_gh_stack
 else
     skipped 'GitHub CLI'
@@ -350,6 +367,8 @@ if [ "$INSTALL_AGENT_BROWSER" = 'y' ]; then
         npm install -g --no-audit --no-fund agent-browser
     add_npm_global_to_path
     run 'agent-browser install' agent-browser install
+    run 'skills add agent-browser (vercel-labs/agent-browser)' \
+        npx --yes skills add 'https://github.com/vercel-labs/agent-browser' --skill agent-browser -g -a universal --copy -y
 else
     skipped 'Agent Browser'
 fi
@@ -380,7 +399,35 @@ else
     skipped 'Graphify'
 fi
 
-# --- 6. Agent skills (single bundle) --------------------------------------
+# --- 6. Semgrep -----------------------------------------------------------
+
+step 'Semgrep'
+ask_yes_no INSTALL_SEMGREP 'Install Semgrep CLI and its agent skill (security scanning)?' y
+if [ "$INSTALL_SEMGREP" = 'y' ]; then
+    install_semgrep
+else
+    skipped 'Semgrep'
+fi
+
+# --- 7. Netlify CLI -------------------------------------------------------
+
+step 'Netlify CLI'
+ask_yes_no INSTALL_NETLIFY 'Install Netlify CLI and the netlify-deploy skill?' y
+if [ "$INSTALL_NETLIFY" = 'y' ]; then
+    run 'npm install -g netlify-cli' \
+        npm install -g --no-audit --no-fund netlify-cli
+    add_npm_global_to_path
+    if ! command -v netlify >/dev/null 2>&1; then
+        printf "Error: netlify-cli was installed but 'netlify' is not on PATH. Open a new terminal and re-run.\n" >&2
+        exit 1
+    fi
+    run 'skills add netlify-deploy (netlify/context-and-tools)' \
+        npx --yes skills add 'https://github.com/netlify/context-and-tools' --skill netlify-deploy -g -a universal --copy -y
+else
+    skipped 'Netlify CLI'
+fi
+
+# --- 8. Agent skills (single bundle) --------------------------------------
 
 step 'Agent skills'
 ask_yes_no INSTALL_SKILLS 'Install the global agent skills bundle?' y
