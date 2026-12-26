@@ -22,23 +22,23 @@ I am partial at the moment towards DeepSeek Flash for frontend work and Muse Emb
 
 ### Tooling
 
-- **GitHub CLI** - Repo operations, PRs, Issue management. Stacked PR support reduces cognitive load on human code reviewer.
-- **Agent-browser** - Test UI changes E2E using a headless chrome browser. Much more token efficient compared to Playwright / Selenium.
+- **GitHub CLI** - Repo operations, PRs, Issue management. Stacked PR support reduces cognitive load on human code reviewer. The optional GitHub CLI component installs the `gh` CLI, the `gh-stack` extension, and the `gh-cli` and `gh-stack` agent skills.
+- **Agent-browser** - Test UI changes E2E using a headless chrome browser. Much more token efficient compared to Playwright / Selenium. The optional Agent Browser component installs the `agent-browser` tool and headless Chrome together with the `agent-browser` agent skill.
 - **Graphify** - Builds an interactive knowledge graph of the codebase (code, docs, PDFs) that agents query instead of grepping, installed via pipx.
+- **Semgrep** - Static analysis and security scanning for code and dependencies. The optional Semgrep component installs the `semgrep` CLI via pip together with the `semgrep` agent skill.
+- **Netlify CLI** - Create, deploy, and manage Netlify sites and functions from the terminal. The optional Netlify component installs `netlify-cli` via npm together with the `netlify-deploy` agent skill.
 
 ### Agent Skills
 
-Installed globally for all agents (`-a universal --copy`):
+The core skills bundle is installed globally for all agents (`-a universal --copy`) via the optional Agent skills component:
 
 1. `brainstorming` - [engineeringmadness/dev-setup](https://github.com/engineeringmadness/dev-setup)
 2. `ponytail` - [dietrichgebert/ponytail](https://github.com/dietrichgebert/ponytail)
-3. `gh-cli` - [zlliang/skills](https://github.com/zlliang/skills)
-4. `gh-stack` - [github/gh-stack](https://github.com/github/gh-stack)
-5. `agent-browser` - [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)
-6. `shadcn` - [shadcn-ui/ui](https://github.com/shadcn-ui/ui)
-7. `supabase` - [supabase/agent-skills](https://github.com/supabase/agent-skills)
-8. `ai-sdk` - [vercel/ai](https://github.com/vercel/ai)
-9. `semgrep` - [semgrep/skills](https://github.com/semgrep/skills)
+3. `shadcn` - [shadcn-ui/ui](https://github.com/shadcn-ui/ui)
+4. `supabase` - [supabase/agent-skills](https://github.com/supabase/agent-skills)
+5. `ai-sdk` - [vercel/ai](https://github.com/vercel/ai)
+
+Tool-paired skills (`gh-cli`, `gh-stack`, `agent-browser`, `semgrep`, `netlify-deploy`) are installed together with their CLI components; see the Tooling section above.
 
 ### Windows (PowerShell 7)
 

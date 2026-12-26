@@ -7,9 +7,9 @@
 .DESCRIPTION
     Installs, as individually chosen components: Herdr Desktop, GitHub CLI
     (plus the gh-stack extension), Agent Browser (headless Chrome),
-    Command Code,
-    Graphify (interactive code graph), and the
-    global agent skills (installed as a single bundle).
+    Command Code, Graphify (interactive code graph), Semgrep (security
+    scanner), Netlify CLI, and the global agent skills (installed as a
+    single bundle).
 
     Each component is prompted for in turn; confirming installs it
     immediately before moving on to the next component.
@@ -27,7 +27,7 @@
     setups, preset any of these (y/yes or n/no):
       $env:INSTALL_HERDR, $env:INSTALL_GH, $env:INSTALL_AGENT_BROWSER,
       $env:INSTALL_COMMAND_CODE, $env:INSTALL_GRAPHIFY,
-      $env:INSTALL_SKILLS
+      $env:INSTALL_SEMGREP, $env:INSTALL_NETLIFY, $env:INSTALL_SKILLS
     Defaults (yes) apply when a variable is unset, including on a piped stdin.
 #>
 
@@ -47,13 +47,9 @@ $HerdrModDir  = Join-Path $HOME '.commandcode-herdr-desktop-mod'
 $Skills = @(
     @{ Source = 'https://github.com/engineeringmadness/dev-setup';  Skill = 'brainstorming' }
     @{ Source = 'https://github.com/dietrichgebert/ponytail';       Skill = 'ponytail' }
-    @{ Source = 'https://github.com/zlliang/skills';                Skill = 'gh-cli' }
-    @{ Source = 'https://github.com/github/gh-stack';               Skill = 'gh-stack' }
-    @{ Source = 'https://github.com/vercel-labs/agent-browser';     Skill = 'agent-browser' }
     @{ Source = 'shadcn/ui';                                        Skill = 'shadcn' }
     @{ Source = 'supabase/agent-skills';                            Skill = 'supabase' }
     @{ Source = 'vercel/ai';                                        Skill = 'ai-sdk' }
-    @{ Source = 'semgrep/skills';                                   Skill = 'semgrep' }
 )
 
 # --- Helpers --------------------------------------------------------------
@@ -156,19 +152,24 @@ function Add-ToSessionPath {
     }
 }
 
-# Graphify: pipx (via pip) -> graphifyy (via pipx) -> register skill.
-# All three steps run without confirmation prompts.
-function Install-Graphify {
-    $pythonLauncher = $null
+# Find a Python 3.11+ launcher (py/python/python3) that also has pip.
+# Returns the launcher name, or $null if none is found.
+function Get-Python311 {
     foreach ($candidate in @('py', 'python', 'python3')) {
         if (-not (Get-Command $candidate -ErrorAction SilentlyContinue)) { continue }
         & $candidate -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" 2>$null
         if ($LASTEXITCODE -ne 0) { continue }
         & $candidate -m pip --version 2>$null | Out-Null
         if ($LASTEXITCODE -ne 0) { continue }
-        $pythonLauncher = $candidate
-        break
+        return $candidate
     }
+    return $null
+}
+
+# Graphify: pipx (via pip) -> graphifyy (via pipx) -> register skill.
+# All three steps run without confirmation prompts.
+function Install-Graphify {
+    $pythonLauncher = Get-Python311
     if (-not $pythonLauncher) {
         throw "Python 3.11+ with pip was not found on PATH. Graphify needs it to install pipx. Install Python from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then re-run."
     }
@@ -187,6 +188,27 @@ function Install-Graphify {
     Update-SessionPath
     Assert-Command -Name 'graphify' -WingetId 'pipx install graphifyy'
     Invoke-CLI 'graphify install --platform agents' { graphify install --platform agents }
+}
+
+# Semgrep: CLI via pip, then its agent skill.
+function Install-Semgrep {
+    $pythonLauncher = Get-Python311
+    if (-not $pythonLauncher) {
+        throw "Python 3.11+ with pip was not found on PATH. Semgrep needs it. Install Python from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then re-run."
+    }
+    Invoke-CLI "$pythonLauncher -m pip install semgrep" {
+        & $pythonLauncher -m pip install semgrep
+        if ($LASTEXITCODE -ne 0) { throw "pip install semgrep failed (exit $LASTEXITCODE)" }
+    }
+    $scriptsDir = & $pythonLauncher -c "import sysconfig; print(sysconfig.get_path('scripts'))" 2>$null
+    if ($scriptsDir) { Add-ToSessionPath $scriptsDir.Trim() }
+    Update-SessionPath
+    if (-not (Get-Command semgrep -ErrorAction SilentlyContinue)) {
+        throw "semgrep was installed but is not on PATH. Open a new terminal and re-run, or ensure the Python Scripts directory is on PATH."
+    }
+    Invoke-CLI 'skills add semgrep (semgrep/skills)' {
+        npx --yes skills add 'https://github.com/semgrep/skills' --skill semgrep -g -a universal --copy -y
+    }
 }
 
 # --- Prerequisites --------------------------------------------------------
@@ -228,12 +250,18 @@ if ($InstallGh -eq 'y') {
         Update-SessionPath
     }
     Assert-Command -Name 'gh' -WingetId 'GitHub.cli'
+    Invoke-CLI 'skills add gh-cli (zlliang/skills)' {
+        npx --yes skills add 'https://github.com/zlliang/skills' --skill gh-cli -g -a universal --copy -y
+    }
     $ghExtensions = (& gh extension list 2>$null) -join "`n"
     if ($ghExtensions -match 'gh-stack') {
         Write-Host '    gh-stack already installed' -ForegroundColor Yellow
     }
     else {
         Invoke-CLI 'gh extension install github/gh-stack' { gh extension install github/gh-stack }
+    }
+    Invoke-CLI 'skills add gh-stack (github/gh-stack)' {
+        npx --yes skills add 'https://github.com/github/gh-stack' --skill gh-stack -g -a universal --copy -y
     }
 }
 else {
@@ -250,6 +278,9 @@ if ($InstallAgentBrowser -eq 'y') {
     }
     Add-NpmGlobalToPath
     Invoke-CLI 'agent-browser install' { agent-browser install }
+    Invoke-CLI 'skills add agent-browser (vercel-labs/agent-browser)' {
+        npx --yes skills add 'https://github.com/vercel-labs/agent-browser' --skill agent-browser -g -a universal --copy -y
+    }
 }
 else {
     Write-Skipped 'Agent Browser'
@@ -295,7 +326,38 @@ else {
     Write-Skipped 'Graphify'
 }
 
-# --- 6. Agent skills (single bundle) --------------------------------------
+# --- 6. Semgrep -----------------------------------------------------------
+
+Write-Step 'Semgrep'
+$InstallSemgrep = Ask-YesNo -VariableName 'INSTALL_SEMGREP' -Prompt 'Install Semgrep CLI and its agent skill (security scanning)?' -Default 'y'
+if ($InstallSemgrep -eq 'y') {
+    Install-Semgrep
+}
+else {
+    Write-Skipped 'Semgrep'
+}
+
+# --- 7. Netlify CLI -------------------------------------------------------
+
+Write-Step 'Netlify CLI'
+$InstallNetlify = Ask-YesNo -VariableName 'INSTALL_NETLIFY' -Prompt 'Install Netlify CLI and the netlify-deploy skill?' -Default 'y'
+if ($InstallNetlify -eq 'y') {
+    Invoke-CLI 'npm install -g netlify-cli' {
+        npm install -g --no-audit --no-fund netlify-cli
+    }
+    Add-NpmGlobalToPath
+    if (-not (Get-Command netlify -ErrorAction SilentlyContinue)) {
+        throw "netlify-cli was installed but 'netlify' is not on PATH. Open a new terminal and re-run."
+    }
+    Invoke-CLI 'skills add netlify-deploy (netlify/context-and-tools)' {
+        npx --yes skills add 'https://github.com/netlify/context-and-tools' --skill netlify-deploy -g -a universal --copy -y
+    }
+}
+else {
+    Write-Skipped 'Netlify CLI'
+}
+
+# --- 8. Agent skills (single bundle) --------------------------------------
 
 Write-Step 'Agent skills'
 $InstallSkills = Ask-YesNo -VariableName 'INSTALL_SKILLS' -Prompt 'Install the global agent skills bundle?' -Default 'y'
