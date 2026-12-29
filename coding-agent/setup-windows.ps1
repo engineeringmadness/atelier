@@ -7,9 +7,9 @@
 .DESCRIPTION
     Installs, as individually chosen components: Herdr Desktop, GitHub CLI
     (plus the gh-stack extension), Agent Browser (headless Chrome),
-    Command Code, Graphify (interactive code graph), Semgrep (security
-    scanner), Netlify CLI, and the global agent skills (installed as a
-    single bundle).
+    Command Code, Pi, the curated Pi extensions, Graphify (interactive
+    code graph), Semgrep (security scanner), Netlify CLI, and the global
+    agent skills (installed as a single bundle).
 
     Each component is prompted for in turn; confirming installs it
     immediately before moving on to the next component.
@@ -26,7 +26,8 @@
     Optional installs are prompted for interactively. For non-interactive
     setups, preset any of these (y/yes or n/no):
       $env:INSTALL_HERDR, $env:INSTALL_GH, $env:INSTALL_AGENT_BROWSER,
-      $env:INSTALL_COMMAND_CODE, $env:INSTALL_GRAPHIFY,
+      $env:INSTALL_COMMAND_CODE, $env:INSTALL_PI,
+      $env:INSTALL_PI_EXTENSIONS, $env:INSTALL_GRAPHIFY,
       $env:INSTALL_SEMGREP, $env:INSTALL_NETLIFY, $env:INSTALL_SKILLS
     Defaults (yes) apply when a variable is unset, including on a piped stdin.
 #>
@@ -40,6 +41,24 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $env:NPM_CONFIG_UPDATE_NOTIFIER = 'false'
 $env:NPM_CONFIG_FUND           = 'false'
+$env:PI_SKIP_VERSION_CHECK     = '1'
+$env:PI_TELEMETRY              = '0'
+
+$PiAgentDir = Join-Path $HOME '.pi\agent'
+$PiSettings = Join-Path $PiAgentDir 'settings.json'
+
+$PiExtensions = @(
+    'npm:pi-goal-x'
+    'npm:pi-subagents'
+    'npm:pi-web-access'
+    'npm:pi-cwd-guard'
+    'npm:@luxass/pi-whimsical'
+    'npm:pi-plan'
+    'npm:@tintinweb/pi-tasks'
+    'npm:pi-tps-status'
+    'npm:pi-ask-user-question'
+    'npm:pi-smart-router'
+)
 
 $HerdrModRepo = 'https://github.com/engineeringmadness/commandcode-herdr-desktop-mod'
 $HerdrModDir  = Join-Path $HOME '.commandcode-herdr-desktop-mod'
@@ -315,7 +334,55 @@ else {
     Write-Skipped 'Command Code'
 }
 
-# --- 5. Graphify ----------------------------------------------------------
+# --- 5. Pi ----------------------------------------------------------------
+
+Write-Step 'Pi'
+$InstallPi = Ask-YesNo -VariableName 'INSTALL_PI' -Prompt 'Install the Pi coding agent?' -Default 'y'
+if ($InstallPi -eq 'y') {
+    Invoke-CLI 'npm install -g @earendil-works/pi-coding-agent' {
+        npm install -g --no-audit --no-fund '@earendil-works/pi-coding-agent'
+    }
+    Add-NpmGlobalToPath
+    Write-Step "Configuring Pi ($PiSettings)"
+    New-Item -ItemType Directory -Force -Path $PiAgentDir | Out-Null
+    if (-not (Test-Path $PiSettings)) {
+        $settings = [ordered]@{
+            defaultProvider = 'deepseek'
+            defaultModel    = 'deepseek-flash'
+            packages        = @()
+        } | ConvertTo-Json -Depth 5
+        Set-Content -Path $PiSettings -Value $settings -Encoding utf8
+        Write-Host "    Created $PiSettings" -ForegroundColor Green
+    }
+    else {
+        Write-Host "    Keeping existing $PiSettings" -ForegroundColor Yellow
+    }
+}
+else {
+    Write-Skipped 'Pi'
+}
+
+# --- 6. Pi extensions -----------------------------------------------------
+
+Write-Step 'Pi extensions'
+$InstallPiExtensions = $null
+if ($InstallPi -eq 'y') {
+    $InstallPiExtensions = Ask-YesNo -VariableName 'INSTALL_PI_EXTENSIONS' -Prompt 'Install the curated set of Pi extensions?' -Default 'y'
+    if ($InstallPiExtensions -eq 'y') {
+        foreach ($pkg in $PiExtensions) {
+            Invoke-CLI "pi install $pkg" { pi install $pkg }
+        }
+        Invoke-CLI 'pi list' { pi list }
+    }
+    else {
+        Write-Skipped 'Pi extensions'
+    }
+}
+else {
+    Write-Skipped 'Pi extensions (Pi not installed)'
+}
+
+# --- 7. Graphify ----------------------------------------------------------
 
 Write-Step 'Graphify'
 $InstallGraphify = Ask-YesNo -VariableName 'INSTALL_GRAPHIFY' -Prompt 'Install Graphify (interactive code graph)?' -Default 'y'
@@ -326,7 +393,7 @@ else {
     Write-Skipped 'Graphify'
 }
 
-# --- 6. Semgrep -----------------------------------------------------------
+# --- 8. Semgrep -----------------------------------------------------------
 
 Write-Step 'Semgrep'
 $InstallSemgrep = Ask-YesNo -VariableName 'INSTALL_SEMGREP' -Prompt 'Install Semgrep CLI and its agent skill (security scanning)?' -Default 'y'
@@ -337,7 +404,7 @@ else {
     Write-Skipped 'Semgrep'
 }
 
-# --- 7. Netlify CLI -------------------------------------------------------
+# --- 9. Netlify CLI -------------------------------------------------------
 
 Write-Step 'Netlify CLI'
 $InstallNetlify = Ask-YesNo -VariableName 'INSTALL_NETLIFY' -Prompt 'Install Netlify CLI and the netlify-deploy skill?' -Default 'y'
@@ -357,7 +424,7 @@ else {
     Write-Skipped 'Netlify CLI'
 }
 
-# --- 8. Agent skills (single bundle) --------------------------------------
+# --- 10. Agent skills (single bundle) -------------------------------------
 
 Write-Step 'Agent skills'
 $InstallSkills = Ask-YesNo -VariableName 'INSTALL_SKILLS' -Prompt 'Install the global agent skills bundle?' -Default 'y'
@@ -381,6 +448,11 @@ Invoke-CLI 'npm cache clean --force' { npm cache clean --force }
 
 # --- Summary --------------------------------------------------------------
 
+if ($InstallPiExtensions -eq 'y') {
+    Write-Step 'Installed Pi extensions'
+    Invoke-CLI 'pi list' { pi list }
+}
+
 if ($InstallSkills -eq 'y') {
     Write-Step 'Installed global skills'
     Invoke-CLI 'npx --yes skills list -g' { npx --yes skills list -g }
@@ -388,9 +460,12 @@ if ($InstallSkills -eq 'y') {
 
 Write-Host ''
 Write-Host 'Done.' -ForegroundColor Green
-if ($InstallCommandCode -eq 'y') {
-    Write-Host 'Then start the agent with: command-code'
+if ($InstallCommandCode -eq 'y' -or $InstallPi -eq 'y') {
+    $agents = @()
+    if ($InstallCommandCode -eq 'y') { $agents += 'command-code' }
+    if ($InstallPi -eq 'y') { $agents += 'pi' }
+    Write-Host "Then start an agent with: $($agents -join ' or ')"
 }
 else {
-    Write-Host 'Command Code was skipped. Set $env:INSTALL_COMMAND_CODE=1 to install it later.'
+    Write-Host 'Command Code and Pi were skipped. Set $env:INSTALL_COMMAND_CODE=1 or $env:INSTALL_PI=1 to install them later.'
 }

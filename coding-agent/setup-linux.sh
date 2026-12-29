@@ -5,9 +5,9 @@
 #
 # Installs, as individually chosen components: Herdr Desktop, GitHub CLI
 # (plus the gh-stack extension), Agent Browser (headless Chrome),
-# Command Code, Graphify (interactive code graph), Semgrep (security
-# scanner), Netlify CLI, and the global agent skills (installed as a
-# single bundle).
+# Command Code, Pi, the curated Pi extensions, Graphify (interactive
+# code graph), Semgrep (security scanner), Netlify CLI, and the global
+# agent skills (installed as a single bundle).
 #
 # Each component is prompted for in turn; confirming installs it
 # immediately before moving on to the next component.
@@ -23,8 +23,9 @@
 # Optional installs are prompted for interactively. For non-interactive
 # setups, preset any of these (y/yes or n/no):
 #   INSTALL_HERDR=1|0  INSTALL_GH=1|0  INSTALL_AGENT_BROWSER=1|0
-#   INSTALL_COMMAND_CODE=1|0  INSTALL_GRAPHIFY=1|0
-#   INSTALL_SEMGREP=1|0  INSTALL_NETLIFY=1|0  INSTALL_SKILLS=1|0
+#   INSTALL_COMMAND_CODE=1|0  INSTALL_PI=1|0  INSTALL_PI_EXTENSIONS=1|0
+#   INSTALL_GRAPHIFY=1|0  INSTALL_SEMGREP=1|0  INSTALL_NETLIFY=1|0
+#   INSTALL_SKILLS=1|0
 # Defaults (yes) apply when a variable is unset, including on a piped stdin.
 #
 
@@ -34,6 +35,24 @@ set -euo pipefail
 
 export NPM_CONFIG_UPDATE_NOTIFIER=false
 export NPM_CONFIG_FUND=false
+export PI_SKIP_VERSION_CHECK=1
+export PI_TELEMETRY=0
+
+PI_AGENT_DIR="$HOME/.pi/agent"
+PI_SETTINGS="$PI_AGENT_DIR/settings.json"
+
+PI_EXTENSIONS=(
+    'npm:pi-goal-x'
+    'npm:pi-subagents'
+    'npm:pi-web-access'
+    'npm:pi-cwd-guard'
+    'npm:@luxass/pi-whimsical'
+    'npm:pi-plan'
+    'npm:@tintinweb/pi-tasks'
+    'npm:pi-tps-status'
+    'npm:pi-ask-user-question'
+    'npm:pi-smart-router'
+)
 
 HERDR_MOD_REPO='https://github.com/engineeringmadness/commandcode-herdr-desktop-mod'
 HERDR_MOD_DIR="$HOME/.commandcode-herdr-desktop-mod"
@@ -312,6 +331,22 @@ install_semgrep() {
         npx --yes skills add 'https://github.com/semgrep/skills' --skill semgrep -g -a universal --copy -y
 }
 
+configure_pi() {
+    mkdir -p "$PI_AGENT_DIR"
+    if [ ! -f "$PI_SETTINGS" ]; then
+        cat > "$PI_SETTINGS" <<'EOF'
+{
+  "defaultProvider": "deepseek",
+  "defaultModel": "deepseek-flash",
+  "packages": []
+}
+EOF
+        printf '    %sCreated %s%s\n' "$GREEN" "$PI_SETTINGS" "$RESET"
+    else
+        printf '    %sKeeping existing %s%s\n' "$YELLOW" "$PI_SETTINGS" "$RESET"
+    fi
+}
+
 skipped() {
     printf '\n    %sSkipping %s%s\n' "$YELLOW" "$1" "$RESET"
 }
@@ -328,6 +363,8 @@ INSTALL_HERDR=''
 INSTALL_GH=''
 INSTALL_AGENT_BROWSER=''
 INSTALL_COMMAND_CODE=''
+INSTALL_PI=''
+INSTALL_PI_EXTENSIONS=''
 INSTALL_GRAPHIFY=''
 INSTALL_SEMGREP=''
 INSTALL_NETLIFY=''
@@ -389,7 +426,38 @@ else
     skipped 'Command Code'
 fi
 
-# --- 5. Graphify ----------------------------------------------------------
+# --- 5. Pi ----------------------------------------------------------------
+
+step 'Pi'
+ask_yes_no INSTALL_PI 'Install the Pi coding agent?' y
+if [ "$INSTALL_PI" = 'y' ]; then
+    run 'npm install -g @earendil-works/pi-coding-agent' \
+        npm install -g --no-audit --no-fund '@earendil-works/pi-coding-agent'
+    add_npm_global_to_path
+    step "Configuring Pi ($PI_SETTINGS)"
+    configure_pi
+else
+    skipped 'Pi'
+fi
+
+# --- 6. Pi extensions -----------------------------------------------------
+
+step 'Pi extensions'
+if [ "$INSTALL_PI" = 'y' ]; then
+    ask_yes_no INSTALL_PI_EXTENSIONS 'Install the curated set of Pi extensions?' y
+    if [ "$INSTALL_PI_EXTENSIONS" = 'y' ]; then
+        for pkg in "${PI_EXTENSIONS[@]}"; do
+            run "pi install $pkg" pi install "$pkg"
+        done
+        run 'pi list' pi list
+    else
+        skipped 'Pi extensions'
+    fi
+else
+    skipped 'Pi extensions (Pi not installed)'
+fi
+
+# --- 7. Graphify ----------------------------------------------------------
 
 step 'Graphify'
 ask_yes_no INSTALL_GRAPHIFY 'Install Graphify (interactive code graph)?' y
@@ -399,7 +467,7 @@ else
     skipped 'Graphify'
 fi
 
-# --- 6. Semgrep -----------------------------------------------------------
+# --- 8. Semgrep -----------------------------------------------------------
 
 step 'Semgrep'
 ask_yes_no INSTALL_SEMGREP 'Install Semgrep CLI and its agent skill (security scanning)?' y
@@ -409,7 +477,7 @@ else
     skipped 'Semgrep'
 fi
 
-# --- 7. Netlify CLI -------------------------------------------------------
+# --- 9. Netlify CLI -------------------------------------------------------
 
 step 'Netlify CLI'
 ask_yes_no INSTALL_NETLIFY 'Install Netlify CLI and the netlify-deploy skill?' y
@@ -427,7 +495,7 @@ else
     skipped 'Netlify CLI'
 fi
 
-# --- 8. Agent skills (single bundle) --------------------------------------
+# --- 10. Agent skills (single bundle) -------------------------------------
 
 step 'Agent skills'
 ask_yes_no INSTALL_SKILLS 'Install the global agent skills bundle?' y
@@ -449,14 +517,22 @@ run 'npm cache clean --force' npm cache clean --force
 
 # --- Summary --------------------------------------------------------------
 
+if [ "$INSTALL_PI_EXTENSIONS" = 'y' ]; then
+    step 'Installed Pi extensions'
+    run 'pi list' pi list
+fi
+
 if [ "$INSTALL_SKILLS" = 'y' ]; then
     step 'Installed global skills'
     run 'npx --yes skills list -g' npx --yes skills list -g
 fi
 
 printf '\n%sDone.%s\n' "$GREEN" "$RESET"
-if [ "$INSTALL_COMMAND_CODE" = 'y' ]; then
-    printf 'Then start the agent with: command-code\n'
+if [ "$INSTALL_COMMAND_CODE" = 'y' ] || [ "$INSTALL_PI" = 'y' ]; then
+    printf 'Then start an agent with:'
+    [ "$INSTALL_COMMAND_CODE" = 'y' ] && printf ' command-code'
+    [ "$INSTALL_PI" = 'y' ] && printf ' pi'
+    printf '\n'
 else
-    printf 'Command Code was skipped. Set INSTALL_COMMAND_CODE=1 to install it later.\n'
+    printf 'Command Code and Pi were skipped. Set INSTALL_COMMAND_CODE=1 or INSTALL_PI=1 to install them later.\n'
 fi
